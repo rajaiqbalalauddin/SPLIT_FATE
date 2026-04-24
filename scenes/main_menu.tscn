@@ -1,11 +1,14 @@
 [gd_scene format=3 uid="uid://6o4b3p57hhmu"]
 
-[ext_resource type="Texture2D" uid="uid://ufj58r4mgfe0" path="res://assets/ui/bg1.png" id="1_l6cm7"]
+[ext_resource type="Texture2D" uid="uid://b3c4pfergt2ie" path="res://assets/ui/Background_main_menu.png" id="2_rtw2f"]
 [ext_resource type="Script" uid="uid://bpdhkrnqf5iwy" path="res://scripts/main_menu.gd" id="2_script"]
 [ext_resource type="Texture2D" uid="uid://cjfnlu3ea1gru" path="res://assets/ui/title3.png" id="4_title"]
 [ext_resource type="Texture2D" uid="uid://3clpqsr7jw8n" path="res://assets/ui/play_button.png" id="5_frame1"]
 [ext_resource type="Texture2D" uid="uid://14ib584j5w8x" path="res://assets/ui/play_button_pressed.png" id="6_pressed"]
 [ext_resource type="Texture2D" uid="uid://mbf8sa83n6ab" path="res://assets/ui/play_button_hover.png" id="7_hover"]
+[ext_resource type="Texture2D" uid="uid://c3pc3ar232jyf" path="res://assets/ui/button/32.png" id="7_jk1qb"]
+[ext_resource type="Texture2D" uid="uid://c56nc4e4micjr" path="res://assets/ui/button/34.png" id="8_5dd4i"]
+[ext_resource type="Texture2D" uid="uid://c1iupa5eitn16" path="res://assets/ui/button/33.png" id="9_lgwnu"]
 
 [node name="Node2D" type="Node2D" unique_id=374410769]
 script = ExtResource("2_script")
@@ -13,8 +16,9 @@ script = ExtResource("2_script")
 [node name="Music" type="AudioStreamPlayer" parent="." unique_id=2124935513]
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1686950468]
-position = Vector2(688, 384)
-texture = ExtResource("1_l6cm7")
+position = Vector2(688, 383.99997)
+scale = Vector2(1.0749999, 1.0756303)
+texture = ExtResource("2_rtw2f")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1989543593]
 layer = 10
@@ -26,6 +30,7 @@ scale = Vector2(0.85, 0.85)
 texture = ExtResource("4_title")
 
 [node name="BlackOverlay" type="ColorRect" parent="CanvasLayer" unique_id=1461773417]
+visible = false
 offset_right = 1376.0
 offset_bottom = 768.0
 color = Color(0, 0, 0, 1)
@@ -44,5 +49,24 @@ offset_bottom = -10.0
 texture_normal = ExtResource("5_frame1")
 texture_pressed = ExtResource("6_pressed")
 texture_hover = ExtResource("7_hover")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="CreditsButton" type="TextureButton" parent="CanvasLayer" unique_id=800000001]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -92.0
+offset_top = -434.0
+offset_right = 91.0
+offset_bottom = -336.0
+grow_horizontal = 2
+grow_vertical = 0
+texture_normal = ExtResource("7_jk1qb")
+texture_pressed = ExtResource("8_5dd4i")
+texture_hover = ExtResource("9_lgwnu")
 ignore_texture_size = true
 stretch_mode = 0

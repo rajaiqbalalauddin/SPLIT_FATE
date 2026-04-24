@@ -25,13 +25,20 @@ var current_past_room: Room
 var current_future_room: Room
 
 var _puzzle: Node
+var _portal: Node
 var _live_enemies: int = 0
+var _live_enemies_past: int = 0
+var _live_enemies_future: int = 0
 var _total_enemies: int = 0
+var _total_enemies_past: int = 0
+var _total_enemies_future: int = 0
 var _past_enemies: Dictionary = {}
 var _future_enemies: Dictionary = {}
 
 var _past_gears: Dictionary = {}
 var _future_gears: Dictionary = {}
+
+var _haze_curse_activated: bool = false
 
 var _haze_layer   : CanvasLayer
 var _haze_rect    : ColorRect
@@ -66,17 +73,67 @@ func _ready() -> void:
 	# Each viewport needs its own World2D for independent physics
 	left_viewport.world_2d = World2D.new()
 	right_viewport.world_2d = World2D.new()
-
+	
+	_define_enemies()
 	_spawn_worlds()
 	_spawn_players()
+	_spawn_enemies() 
+	_spawn_npcs()
 	_load_past_map()
 	_load_future_map()
 	_build_overlays()
 	_setup_puzzle()
+	_setup_portal()
 	_connect_hud()
 	_connect_signals()
 	_fade_in_both()
+	AudioManager.play_bgm(preload("res://assets/Sounds/Stage_One_Music.mp3"))
 
+func _define_enemies() -> void:
+	_past_enemies = {
+		0: [
+			{"type": "orc", "x": 632, "y": 904, "hp": 3},
+			{"type": "orc", "x": 616, "y": 1088, "hp": 3},
+			{"type": "orc", "x": 950, "y": 800, "hp": 3},
+			{"type": "orc", "x": 856, "y": 928, "hp": 3},
+		],
+		1: [
+			{"type": "orc", "x": 1136, "y": 1920, "hp": 3},
+			{"type": "archer", "x": 768, "y": 2088, "hp": 3},
+			{"type": "armored_orc", "x": 1200, "y": 1728, "hp": 3},
+			{"type": "archer", "x": 688, "y": 1816, "hp": 3},
+		],
+		2: [
+			{"type": "orc", "x": -736, "y": 1778, "hp": 3},
+			{"type": "orc", "x": -760, "y": 1950, "hp": 3},
+			{"type": "orc", "x": -368, "y": 2000, "hp": 3},
+			{"type": "archer", "x": -360, "y": 1728, "hp": 3},
+			{"type": "armored_orc", "x": -900, "y": 2000, "hp": 3},
+			{"type": "archer", "x": -96, "y": 1720, "hp": 3},
+		]
+	}
+	_future_enemies = {
+		0: [
+			{"type": "skeleton", "x": 358, "y": 1029, "hp": 3},
+			{"type": "skeleton", "x": 1017, "y": 1019, "hp": 3},
+			{"type": "skeleton", "x": 309, "y": 1292, "hp": 3},
+			{"type": "skeleton", "x": 1062, "y": 1316, "hp": 3},
+		],
+		1: [
+			{"type": "skeleton", "x": 356, "y": 1811, "hp": 3},
+			{"type": "skeleton_archer", "x": 1038, "y": 1776, "hp": 3},
+			{"type": "armored_skeleton", "x": 356, "y": 2014, "hp": 3},
+			{"type": "skeleton_archer", "x": 1062, "y": 2070, "hp": 3},
+		],
+		2: [
+			{"type": "skeleton", "x": -331, "y": 1735, "hp": 3},
+			{"type": "skeleton", "x": -426, "y": 1924, "hp": 3},
+			{"type": "skeleton", "x": -368, "y": 2135, "hp": 3},
+			{"type": "skeleton_archer", "x": -900, "y": 2100, "hp": 3},
+			{"type": "armored_skeleton", "x": -665, "y": 1902, "hp": 3},
+			{"type": "skeleton_archer", "x": -900, "y": 1735, "hp": 3},
+		]
+	}
 
 func _setup_puzzle() -> void:
 	var puzzle_script := preload("res://scripts/world/area1/Puzzle.gd")
@@ -85,6 +142,21 @@ func _setup_puzzle() -> void:
 	_puzzle.name = "Puzzle"
 	add_child(_puzzle)
 	_puzzle.setup(past_world, future_world, past_overlay, future_overlay)
+
+
+func _setup_portal() -> void:
+	var portal_script := preload("res://scripts/world/area1/Portal.gd")
+	_portal = Node.new()
+	_portal.set_script(portal_script)
+	_portal.name = "Portal"
+	add_child(_portal)
+	_portal.setup(past_world, future_world, past_overlay, future_overlay, past_player, future_player)
+	_portal.both_portals_reached.connect(_on_both_portals_reached)
+
+
+func _on_both_portals_reached() -> void:
+	await get_tree().create_timer(1.0).timeout
+	get_tree().change_scene_to_file("res://scenes/Boss_Room.tscn")
 
 
 func _load_past_map() -> void:
@@ -123,7 +195,6 @@ func _spawn_players() -> void:
 
 	past_world.add_child(past_player)
 	future_world.add_child(future_player)
-
 
 func _build_overlays() -> void:
 	var past_canvas := CanvasLayer.new()
@@ -165,34 +236,20 @@ func get_live_enemies() -> int:
 
 
 func get_live_past_enemies() -> int:
-	if _puzzle and _puzzle.has_method("get_live_past_enemies"):
-		return _puzzle.get_live_past_enemies()
-	return 0
-func _spawn_gear_puzzle() -> void:
-	_gear_puzzle = GearPuzzleManager.new()
-	_gear_puzzle.name = "GearPuzzleManager"
-	add_child(_gear_puzzle)
-
-func _spawn_gears() -> void:
-	_spawn_gears_from_dict(_past_gears, past_world)
-	_spawn_gears_from_dict(_future_gears, future_world)
-				
-
-func _spawn_gears_from_dict(gear_dict: Dictionary, world: Node2D) -> void:
-	for gear_idx in gear_dict:
-		for cfg in gear_dict[gear_idx]:
-			var gear_scene: PackedScene = preload("res://scenes/gear_base.tscn")
-			var gear: GearBase = gear_scene.instantiate()
-			gear.position = Vector2(cfg["x"], cfg["y"])
-			gear.gear_type = cfg["type"]
-			world.add_child(gear)
-			gear.setup()
-	
+	return _live_enemies_past
 
 func _spawn_enemies() -> void:
 	_spawn_enemies_from_dict(_past_enemies, "past", past_world)
+	_live_enemies_past = _live_enemies
+	_total_enemies_past = _live_enemies_past
 	_spawn_enemies_from_dict(_future_enemies, "future", future_world)
-	_total_enemies = _live_enemies
+	_live_enemies_future = _live_enemies - _total_enemies_past
+	_total_enemies_future = _live_enemies_future
+	_total_enemies = _total_enemies_past + _total_enemies_future
+	if _live_enemies_past > 0:
+		TimelineManager.enemy_killed.connect(_on_past_enemy_killed)
+	if _live_enemies_future > 0:
+		TimelineManager.enemy_killed.connect(_on_future_enemy_killed)
 	if _live_enemies > 0:
 		TimelineManager.enemy_killed.connect(_on_enemy_killed)
 
@@ -219,8 +276,29 @@ func _spawn_enemies_from_dict(enemy_dict: Dictionary, timeline: String, world: N
 
 func _on_enemy_killed(_timeline: String) -> void:
 	_live_enemies -= 1
-	_update_future_suppression()
-	_update_past_haze()
+	
+func _on_past_enemy_killed(_timeline: String) -> void:
+	if _timeline != "past":
+		return
+
+	_live_enemies_past -= 1
+	
+	if _haze_curse_activated:
+		_update_past_haze()
+		
+	if (_total_enemies_past-_live_enemies_past)==4:
+		_update_past_haze()
+		_haze_curse_activated = true
+		DialogueManager.start_dialogue("res://data/dialogue/start_haze.json")
+
+func _on_future_enemy_killed(_timeline:String) -> void:
+	if _timeline!="future":
+		return
+
+	_live_enemies_future -= 1
+	if(_total_enemies_future-_live_enemies_future)==4:
+		_update_future_suppression()
+		DialogueManager.start_dialogue("res://data/dialogue/start_suppression.json")
 
 func _update_future_suppression() -> void:
 	if not future_player:
@@ -256,8 +334,7 @@ func _setup_past_haze() -> void:
 	_haze_material.shader = preload("res://scripts/shaders/haze_shader.gdshader")
 	_haze_rect.material   = _haze_material
 
-	_haze_layer.add_child(_haze_rect)
-	_update_past_haze()   
+	_haze_layer.add_child(_haze_rect)   
 
 
 func _update_past_haze() -> void:
@@ -266,17 +343,16 @@ func _update_past_haze() -> void:
 
 	if not past_player:
 		return
+	
+	if not _haze_curse_activated:
+		return 
 
 	var progress := 0.0
-	if _total_enemies > 0:
-		progress = 1.0 - (float(_live_enemies) / float(_total_enemies))
+	if _total_enemies_past > 0:
+		progress = 1.0 - (float(_live_enemies_past) / float(_total_enemies_past))
 
 	var t := ease(progress, -2.0)
 	_haze_material.set_shader_parameter("progress", t)
-	
-
-func get_live_enemies() -> int:
-	return _live_enemies
 
 
 func _spawn_npcs() -> void:
@@ -298,6 +374,8 @@ func _spawn_npcs() -> void:
 	future_world.add_child(future_solan)
 	(future_solan as Solen).set_state(Solen.STATE.IDLE_FUTURE)
 	(future_solan as Solen).set_type(Solen.TYPE.FUTURE)
+
+
 
 
 func _process(delta: float) -> void:
